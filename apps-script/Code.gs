@@ -330,8 +330,18 @@ function handleBorrow_(payload) {
     let block = findMonthBlock_(sheet, monthName);
     let createdNewMonth = false;
     if (!block) {
-      block = createNewMonthBlock_(sheet, monthName);
-      createdNewMonth = true;
+      // បើប្លុកខែដំបូង (ឧ. D10:K10) មានតែ 1 ហើយទទេទាំងស្រុង (ដូចពេលចម្លងពី Template)
+      // ត្រូវប្តូរឈ្មោះខែលើ D10:K10 ជំនួសឱ្យការបង្កើតប្លុកថ្មីនៅ Column L
+      const existingBlocks = getMonthBlocks_(sheet);
+      if (existingBlocks.length === 1 && isMonthBlockEmpty_(sheet, existingBlocks[0])) {
+        block = existingBlocks[0];
+        block.monthName = monthName;
+        block.normName = normalizeMonthName_(monthName);
+        sheet.getRange(CONFIG.HEADER_MONTH_ROW, block.startCol).setValue(monthName);
+      } else {
+        block = createNewMonthBlock_(sheet, monthName);
+        createdNewMonth = true;
+      }
     }
 
     // 5. សរសេរសៀវភៅទាំងអស់ចូល Slot ទំនេរ (បើពេញ បង្កើត Slot ថ្មីស្វ័យប្រវត្តិ)
@@ -604,6 +614,12 @@ function createClassSheetWithTemplate_(ss, className, monthName) {
       newSheet.getRange(CONFIG.FIRST_STUDENT_ROW, 1, maxRows - CONFIG.FIRST_STUDENT_ROW + 1, maxCols)
         .clearContent()
         .setBackground(null);
+    }
+
+    // ប្តូរឈ្មោះប្លុកខែដំបូងលើ Template (ឧ. D10:K10) ឱ្យត្រូវនឹងខែដែលសិស្សជ្រើស (មិនទុកខែចាស់ពី Template ទេ)
+    const tplBlocks = getMonthBlocks_(newSheet);
+    if (tplBlocks.length > 0) {
+      newSheet.getRange(CONFIG.HEADER_MONTH_ROW, tplBlocks[0].startCol).setValue(monthName);
     }
 
     ensureClassTemplate_(newSheet, monthName, true);
@@ -973,6 +989,24 @@ function findMonthBlock_(sheet, monthName) {
   const targetNorm = normalizeMonthName_(monthName);
   const blocks = getMonthBlocks_(sheet);
   return blocks.find(function (b) { return b.normName === targetNorm; }) || null;
+}
+
+function isMonthBlockEmpty_(sheet, block) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < CONFIG.FIRST_STUDENT_ROW) return true;
+  const numRows = lastRow - CONFIG.FIRST_STUDENT_ROW + 1;
+  const width = block.endCol - block.startCol + 1;
+  if (width <= 0) return true;
+
+  const displays = sheet.getRange(CONFIG.FIRST_STUDENT_ROW, block.startCol, numRows, width).getDisplayValues();
+  for (let r = 0; r < displays.length; r++) {
+    for (let c = 0; c < displays[r].length; c++) {
+      if (cleanText_(displays[r][c]) !== '') {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 function findEmptySlotCol_(sheet, studentRow, block) {
