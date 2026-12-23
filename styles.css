@@ -434,6 +434,13 @@ html, body {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+  min-width: 0;
+}
+
+.form-row-2 > *,
+.form-panel > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .field {
@@ -441,6 +448,8 @@ html, body {
   flex-direction: column;
   gap: 6px;
   position: relative;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .field > label {
@@ -459,8 +468,12 @@ html, body {
 input[type="text"],
 input[type="date"],
 select {
+  display: block;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 46px;
+  height: 46px;
   padding: 10px 12px;
   font-family: inherit;
   font-size: 0.97rem;
@@ -469,7 +482,29 @@ select {
   border: 1.5px solid var(--border);
   border-radius: var(--radius-sm);
   outline: none;
+  box-sizing: border-box;
+  -webkit-appearance: none;
+  appearance: none;
   transition: border-color 0.2s ease, box-shadow 0.25s ease, background 0.2s ease, transform 0.2s var(--ease-spring);
+}
+
+/* Fix iOS Safari date input intrinsic width & centered text */
+input[type="date"] {
+  line-height: 24px;
+  text-align: left;
+}
+
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+  min-height: 1.4em;
+}
+
+select {
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%235a6a85' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 18px 18px;
 }
 
 input[type="text"]:hover,
